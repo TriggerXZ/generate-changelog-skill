@@ -1,72 +1,76 @@
-# Claude Builders Bounty
+# generate-changelog
 
-**Earn money building open-source tools for Claude Code.**
+Generate a structured `CHANGELOG.md` from your git history, grouped into
+**Added / Fixed / Changed / Removed** (Keep a Changelog 1.1.0 format).
 
-Claim a GitHub issue → build the tool → open a PR → get paid automatically on merge via Stripe.
+Works with conventional commits and falls back to heuristics for repos that
+don't follow the convention. No external dependencies — just `bash`, `git`,
+and `awk`.
 
-🌐 **[claude-bounty-site.vercel.app](https://claude-bounty-site.vercel.app)**
+## Setup (3 steps)
 
----
+1. Copy `changelog.sh` into your repo (e.g. `./scripts/changelog.sh`).
+2. Add `SKILL.md` to your Claude Code skills directory (`~/.claude/skills/generate-changelog/SKILL.md`).
+3. Run `bash scripts/changelog.sh` from your repo root. A `CHANGELOG.md` will be created (or prepended) automatically.
 
-## 💰 Open Bounties
+## Usage
 
-| # | Task | Reward | Status |
-|---|------|--------|--------|
-| [#1](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/1) | **CHANGELOG skill** — auto-generate CHANGELOG from git history using Claude Code | $50 | 🟢 Open |
-| [#2](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/2) | **CLAUDE.md template** — sensible defaults for Next.js + SQLite SaaS projects | $75 | 🟢 Open |
-| [#3](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/3) | **Destructive bash blocker hook** — prevent `rm -rf`, `DROP TABLE`, etc. before they run | $100 | 🟢 Open |
-| [#4](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/4) | **Claude Code PR review sub-agent** — reads open PRs and posts structured review comments | $150 | 🟢 Open |
-| [#5](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/5) | **n8n + Claude Code weekly dev summary** — automated workflow that generates and sends a weekly digest | $200 | 🟢 Open |
+```bash
+# Default: changelog since the most recent git tag
+bash changelog.sh
 
-**Total pool: $575** — more bounties coming as these get claimed.
+# Explicit range
+bash changelog.sh --since v1.0.0
 
----
+# Explicit version
+bash changelog.sh --version 2.0.0
 
-## 🚀 How it works
+# Preserve an existing [Unreleased] block
+bash changelog.sh --keep-unreleased
 
-### For builders
+# Bypass clean-tree check
+bash changelog.sh --allow-dirty
+```
 
-1. **Browse issues** — each open issue is a paid task with a clear spec
-2. **Claim it** — comment `/assign` on the issue to reserve it (one per person at a time)
-3. **Fork & build** — implement the tool, skill, hook, or workflow described
-4. **Open a PR** — include tests, a demo GIF or output, and a short description
-5. **Get paid** — payment is sent automatically via [Opire](https://opire.dev) + Stripe once your PR is merged
+In Claude Code, just type:
 
-No invoices. No waiting. Payment on merge.
+```
+/generate-changelog
+```
 
-### For sponsors
+…and the skill will detect the range and write the file.
 
-Want to add a bounty? [Open an issue](https://github.com/claude-builders-bounty/claude-builders-bounty/issues/new) with:
-- A clear description of what you want built
-- The reward amount you're offering
-- Acceptance criteria
+## What it does
 
----
+1. Detects the range: `--since <ref>` → most recent tag → all non-merge commits.
+2. Collects commits (`git log` with `%H %an %ae %aI %s`).
+3. Categorizes each subject by conventional-commit prefix:
+   - `feat`/`feature`/`add`/`new` → **Added**
+   - `fix`/`bug`/`patch`/`hotfix` → **Fixed**
+   - `refactor`/`perf`/`docs`/`chore`/`build`/`ci` → **Changed**
+   - `remove`/`drop`/`deprecate` → **Removed**
+4. Falls back to a first-verb heuristic when no conventional prefix is found.
+5. Marks `BREAKING CHANGE` / `!` commits into a top **⚠️ BREAKING CHANGES** section.
+6. Writes a Keep-a-Changelog 1.1.0 section; preserves prior content.
 
-## 📦 What can be bounty-funded?
+## Output
 
-- **Skills** (`.claude/skills/`) — reusable workflows invoked by Claude Code
-- **Hooks** (pre/post tool hooks) — validation, safety checks, formatting
-- **CLAUDE.md templates** — project-specific context files
-- **Sub-agents** — specialized agents for code review, testing, deployment
-- **MCP integrations** — tools that connect Claude Code to external services
-- **Automation workflows** — n8n, Make, Zapier workflows that integrate Claude Code
+```markdown
+## [1.2.1] - 2026-08-01
 
----
+### Added
+- feat(api): add /healthz endpoint (a1b2c3d)
+- feat: support --since date ranges (e9f8g7h)
 
-## 🛠 Stack
+### Fixed
+- fix(cli): handle missing tag gracefully (1a2b3c4)
 
-- **Payments**: [Opire](https://opire.dev) (bounty management) + Stripe
-- **Issues**: GitHub Issues (bounty tracking)
-- **Landing**: [claude-bounty-site.vercel.app](https://claude-bounty-site.vercel.app)
+### Changed
+- refactor: extract categorization to awk (5d6e7f8)
+```
 
----
+See [`SAMPLE_OUTPUT.md`](./SAMPLE_OUTPUT.md) for a real run against a public repo.
 
-## 📬 Stay updated
+## License
 
-- Twitter: [@ClaudeBounty](https://twitter.com/ClaudeBounty)
-- GitHub Discussions: [Announcements](https://github.com/claude-builders-bounty/claude-builders-bounty/discussions)
-
----
-
-*Built with Claude Code · Bounties paid via Opire + Stripe*
+MIT — matches the parent `claude-builders-bounty` repository.
